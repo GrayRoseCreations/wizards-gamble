@@ -5,7 +5,7 @@ import { getCard } from '../data/cards';
 import { canChoose, canPlay, DICE, other, TIE_DAMAGE, type Action, type Match, type PlayerId } from '../rules/match';
 import type { Color, Speed } from '../savedMatch';
 import { play, setSoundLevel, useSoundLevel } from '../sound';
-import { addMoment, advance, newest, PACE, phasesOf, startPlayback, timeOf, type Moment, type Phase } from './playback';
+import { addMoment, advance, newest, PACE, phasesOf, shownWizard, startPlayback, timeOf, type Moment, type Phase } from './playback';
 import { useArenaSounds } from './useArenaSounds';
 
 export const TURN_SECONDS = 60;
@@ -119,7 +119,7 @@ export function MatchTable({ moment, names, color, speed, controls, isLocked = f
           </ul>
           <div className="choices">
             <button type="button" className="primary" disabled={!isActive} onClick={() => act({ type: 'roll' })}>Roll {die}</button>
-            <button type="button" className="set-button" disabled={!isActive} onClick={() => act({ type: 'set' })}>Set at {me.power}</button>
+            <button type="button" className="set-button" disabled={!isActive} onClick={() => act({ type: 'set' })}>Set at {shownWizard(match, handOf, phase, true).power}</button>
           </div>
           <p className="muted center">Deck {me.deck.length}, discard {me.discard.length}. Enemy holds {enemy.hand.length} {enemy.hand.length === 1 ? 'card' : 'cards'}.</p>
         </>
