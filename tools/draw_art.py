@@ -290,13 +290,30 @@ def art_shield(f):
     else:
         r(36, 12, 12, 5, '#ff5563'); r(35, 13, 13, 3, '#ffc9cd'); r(34, 14, 14, 1, '#ffffff')
     return im
+def hand(f):
+    """A cupped hand reaching in from the left, palm toward the energy."""
+    im, r = new(24, 32); c = C['blue']
+    r(0, 12, 6, 11, c['m']); r(0, 19, 6, 4, c['d']); r(6, 11, 2, 13, GOLD)
+    r(8, 10, 5, 14, SKIN); r(8, 21, 5, 3, SHADE)
+    # Fingers curl over the top, the heel of the hand curls under.
+    r(10, 7, 5, 4, SKIN); r(13, 5, 5, 3, SKIN); r(17, 5+f, 2, 3, SKIN); r(12, 10, 2, 1, SHADE); r(14, 7, 3, 1, SHADE)
+    r(12, 22, 5, 3, SHADE); r(13, 21, 3, 2, SKIN)
+    r(13, 12, 2, 6, SHADE)
+    outline(im); return im
 def art_constraint(f):
-    """Two clamps squeeze a d6 into a d4."""
-    im, r = scene('self'); d = ImageDraw.Draw(im)
-    if f: d.polygon([(24, 9), (33, 25), (15, 25)], fill=C['blue']['m'], outline=C['blue']['l']); write(r, '4', 23, 17, '#ffffff')
-    else: paste(im, die('blue', 6, 6), 13, 4)
-    at = 6 if f else 0
-    r(at, 6, 4, 20, '#8d8599'); r(at+4, 4, 3, 24, GOLD); r(44-at, 6, 4, 20, '#8d8599'); r(41-at, 4, 3, 24, GOLD)
+    """Two hands press wild energy into a small, bright ball."""
+    im, r = scene('self'); size = 4 if f else 9
+    glow(r, 24, 15, size, '#5b9bff', '#c4dcff')
+    if f:
+        for x, y in ((24, 3), (24, 4), (24, 26), (24, 25), (18, 8), (30, 8), (18, 22), (30, 22)): r(x, y, 1, 1, '#ffffff')
+        r(23, 14, 3, 3, '#ffffff')
+    else:
+        for x, y in ((24, 2), (17, 4), (31, 4), (20, 27), (29, 26)): r(x, y, 2, 2, '#5b9bff')
+    left = hand(f); x = 2 if f else -7
+    if f:
+        for side in (0, 45): r(side, 11, 3, 13, LINE); r(side, 12, 3, 7, C['blue']['m']); r(side, 19, 3, 4, C['blue']['d'])
+    im.alpha_composite(left.crop((max(0, -x), 0, 24, 32)), (max(0, x), 0))
+    right = left.transpose(Image.FLIP_LEFT_RIGHT); im.alpha_composite(right.crop((0, 0, 24-max(0, -x), 32)), (24-x, 0))
     return im
 def art_discharge(f):
     """The staff overloads, then lightning carries it to the ground."""
