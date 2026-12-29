@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { DICE, type Match, type PlayerId } from '../rules/match';
 import { bustChance } from '../rules/odds';
-import { playLater, type Sounds } from '../sound';
+import { playLater, type Sounds } from '../audio/sounds';
 import { shownWizard, type Phase } from './playback';
 
 /** Plays the sounds that go with each phase. Your own cards sound when you tap them, so they stay quiet here. */

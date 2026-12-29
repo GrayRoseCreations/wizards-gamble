@@ -1,91 +1,5 @@
-import { useSyncExternalStore } from 'react';
-import type { CardId } from './data/cards';
-
-/* Every sound is made here from simple waves, so there are no files to load. */
-
-export type SoundLevel = 'off' | 'quiet' | 'normal';
-const VOLUME: Record<SoundLevel, number> = { off: 0, quiet: 0.35, normal: 1 };
-const KEY = 'wizards-gamble-sound';
-
-let level: SoundLevel = 'normal';
-try {
-  const saved = localStorage.getItem(KEY);
-  if (saved === 'off' || saved === 'quiet') level = saved;
-} catch {
-  // Storage is blocked. The choice lasts until the page closes.
-}
-const listeners = new Set<() => void>();
-
-export function setSoundLevel(next: SoundLevel): void {
-  level = next;
-  if (master) master.gain.value = VOLUME[level];
-  try { localStorage.setItem(KEY, next); } catch { /* As above. */ }
-  listeners.forEach((listener) => listener());
-  play('tap');
-}
-export const useSoundLevel = (): SoundLevel => useSyncExternalStore(
-  (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-  () => level
-);
-
-let context: AudioContext | null = null;
-let master: GainNode | null = null;
-let hiss: AudioBuffer | null = null;
-
-// Browsers only allow sound after the first tap.
-if (typeof window !== 'undefined') {
-  const wake = () => {
-    if (!context && 'AudioContext' in window) {
-      context = new AudioContext();
-      master = context.createGain();
-      master.gain.value = VOLUME[level];
-      master.connect(context.destination);
-      hiss = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const data = hiss.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
-    if (context && context.state !== 'running') context.resume().catch(() => {});
-  };
-  window.addEventListener('pointerdown', wake);
-  window.addEventListener('keydown', wake);
-}
-
-function fade(start: number, length: number, volume: number): GainNode {
-  const gain = context!.createGain();
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.linearRampToValueAtTime(volume, start + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-  gain.connect(master!);
-  return gain;
-}
-/** A note that can slide from one pitch to another. Times are in seconds from now. */
-function note(from: number, to: number, at: number, length: number, volume = 0.3, type: OscillatorType = 'square') {
-  const start = context!.currentTime + at;
-  const wave = context!.createOscillator();
-  wave.type = type;
-  wave.frequency.setValueAtTime(from, start);
-  wave.frequency.exponentialRampToValueAtTime(to, start + length);
-  wave.connect(fade(start, length, volume));
-  wave.start(start);
-  wave.stop(start + length + 0.02);
-}
-/** A burst of noise, from a rumble (low pitch) to a hiss (high pitch). */
-function rush(from: number, to: number, at: number, length: number, volume = 0.4) {
-  const start = context!.currentTime + at;
-  const source = context!.createBufferSource();
-  source.buffer = hiss;
-  source.loop = true;
-  const filter = context!.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.Q.value = 0.8;
-  filter.frequency.setValueAtTime(from, start);
-  filter.frequency.exponentialRampToValueAtTime(to, start + length);
-  source.connect(filter).connect(fade(start, length, volume));
-  source.start(start, Math.random() * 0.5);
-  source.stop(start + length + 0.02);
-}
-const tune = (pitches: readonly number[], gap: number, length: number, volume = 0.25, type: OscillatorType = 'square', at = 0) =>
-  pitches.forEach((pitch, i) => note(pitch, pitch, at + i * gap, length, volume, type));
+import { canPlay, note, rush, tune } from './engine';
+import type { CardId } from '../data/cards';
 
 const CARD_SOUNDS: Record<CardId, () => void> = {
   'focus-1': () => tune([523, 659], 0.06, 0.12),
@@ -142,8 +56,7 @@ const SOUNDS = {
 export type Sounds = typeof SOUNDS;
 
 export function play<K extends keyof Sounds>(name: K, ...args: Parameters<Sounds[K]>): void {
-  if (!context || context.state !== 'running' || level === 'off') return;
-  (SOUNDS[name] as (...values: unknown[]) => void)(...args);
+  if (canPlay()) (SOUNDS[name] as (...values: unknown[]) => void)(...args);
 }
 /** The same, after a wait in milliseconds. */
 export const playLater = <K extends keyof Sounds>(wait: number, name: K, ...args: Parameters<Sounds[K]>) => setTimeout(() => play(name, ...args), wait);

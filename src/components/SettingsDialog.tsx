@@ -1,5 +1,5 @@
+import { AudioSettings } from '../audio/AudioControls';
 import { contrast, DEFAULT_SETTINGS, type Settings } from '../settings';
-import { setSoundLevel, useSoundLevel, type SoundLevel } from '../sound';
 import { AccountSettings } from './AccountSettings';
 import { Dialog } from './Dialog';
 
@@ -12,18 +12,10 @@ interface Props {
 }
 
 export function SettingsDialog({ settings, canSignIn, onChange, onClose }: Props) {
-  const sound = useSoundLevel();
   return (
     <Dialog title="Settings" onClose={onClose}>
       <AccountSettings name={settings.name} canSignIn={canSignIn} onNameChange={(name) => onChange({ ...settings, name })} />
-      <label className="row">
-        Sound
-        <select value={sound} onChange={(e) => setSoundLevel(e.target.value as SoundLevel)}>
-          <option value="off">Off</option>
-          <option value="quiet">Quiet</option>
-          <option value="normal">Normal</option>
-        </select>
-      </label>
+      <AudioSettings />
       <label className="row">
         Font size
         <select value={settings.fontSize} onChange={(e) => onChange({ ...settings, fontSize: e.target.value as Settings['fontSize'] })}>

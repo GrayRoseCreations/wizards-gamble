@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { MuteButton } from '../audio/AudioControls';
+import { play } from '../audio/sounds';
+import { useMatchMusic } from '../audio/useMatchMusic';
 import { Arena } from '../components/Arena';
 import { CardFace } from '../components/CardFace';
 import { getCard } from '../data/cards';
 import { canChoose, canPlay, DICE, other, TIE_DAMAGE, type Action, type Match, type PlayerId } from '../rules/match';
 import type { Color, Speed } from '../savedMatch';
-import { play, setSoundLevel, useSoundLevel } from '../sound';
 import { addMoment, advance, newest, PACE, phasesOf, shownWizard, startPlayback, timeOf, type Moment, type Phase } from './playback';
 import { useArenaSounds } from './useArenaSounds';
 
@@ -62,6 +64,7 @@ export function MatchTable({ moment, names, color, speed, controls, isLocked = f
     return () => clearTimeout(timer);
   }, [seq, isWaiting, onAuto !== undefined]);
 
+  useMatchMusic();
   useArenaSounds(match, phase, controls, isHandHidden ? null : chooser);
 
   const seconds = useCountdown(TURN_SECONDS, chooser === null ? null : `${match.stage}-${chooser}`, () => {
@@ -89,7 +92,7 @@ export function MatchTable({ moment, names, color, speed, controls, isLocked = f
         <strong>Duel {match.duel}, round {match.round}</strong>
         <span className="row">
           {chooser !== null && <span className={seconds <= 10 ? 'low' : 'muted'}>{seconds}s</span>}
-          <SoundButton />
+          <MuteButton />
         </span>
       </header>
       {notice && <p className="warning" role="status">{notice}</p>}
@@ -171,18 +174,6 @@ function noteFor(match: Match, phase: Phase, names: readonly [string, string], c
   const waitingFor = ([0, 1] as const).filter((p) => canChoose(match, p));
   if (controls.length === 2 && waitingFor.length > 0) return `Pass the device to ${plain[waitingFor[0]!]}.`;
   return waitingFor.length === 1 ? `${names[waitingFor[0]!]} is choosing…` : 'Choosing…';
-}
-
-function SoundButton() {
-  const level = useSoundLevel();
-  // Turning sound back on returns to the volume it had.
-  const last = useRef<'quiet' | 'normal'>('normal');
-  if (level !== 'off') last.current = level;
-  return (
-    <button type="button" className="quiet" aria-pressed={level !== 'off'} onClick={() => setSoundLevel(level === 'off' ? last.current : 'off')}>
-      {level === 'off' ? 'Sound off' : 'Sound on'}
-    </button>
-  );
 }
 
 /** Counts down while `key` stays the same. Null stops it. */

@@ -15,7 +15,7 @@ Needs Node.js 22.12 or newer.
 
 The rules come from "Wizard's Gamble - Consolidated Game Design Document" in Google Drive.
 
-All sounds are made in code, in `src/sound.ts`.
+All sounds and music are made in code, in `src/audio/`.
 
 Online play uses the Firebase project shared by all Game Hub games. Its settings and database rules live in the `killer-escape` repo. The host's device runs the match.
 
