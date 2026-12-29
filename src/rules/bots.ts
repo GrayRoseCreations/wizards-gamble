@@ -1,5 +1,5 @@
 import { getCard, WIN_CARDS, type CardId } from '../data/cards';
-import { canPlay, other, type Action, type Match, type PlayerId, type PlayerState, type Random, type Wizard } from './match';
+import { act, canChoose, canPlay, nextRound, other, type Action, type Match, type PlayerId, type PlayerState, type Random, type Wizard } from './match';
 import { duelValue, soloValue } from './odds';
 
 export type Level = 'easy' | 'medium' | 'hard' | 'expert';
@@ -24,6 +24,18 @@ export function pickNames(seats: readonly ('human' | Level)[], random: Random): 
 const ROLL: Action = { type: 'roll' };
 const SET: Action = { type: 'set' };
 const play = (card: CardId): Action => ({ type: 'card', card });
+
+/** Bots choose and finished rounds move on by themselves. Returns null when only people are left to choose. */
+export function autoStep(match: Match, seats: readonly ('human' | Level)[], random: Random): Match | null {
+  if (match.winner !== null) return null;
+  if (match.outcome) return nextRound(match, random);
+  let next = match;
+  for (const player of [0, 1] as const) {
+    const seat = seats[player]!;
+    while (seat !== 'human' && next.stage === match.stage && canChoose(next, player)) next = act(next, player, chooseAction(next, player, seat, random), random);
+  }
+  return next === match ? null : next;
+}
 
 /** Bots use their own cards and what the enemy has shown, nothing hidden. */
 export function chooseAction(match: Match, player: PlayerId, level: Level, random: Random): Action {
@@ -79,7 +91,7 @@ function hard(me: PlayerState, foe: Wizard, cards: CardId[]): Action {
 }
 
 /** How much a card must help before it is played. Below zero means getting a new card is worth a small loss. */
-const PRICE: Partial<Record<CardId, number>> = { 'focus-1': 0.03, 'focus-2': 0.03, 'focus-3': 0.03, 'restraint-1': -0.05, 'restraint-2': -0.03, 'restraint-3': -0.03, 'self-control': 0.03 };
+const PRICE: Partial<Record<CardId, number>> = { 'focus-1': 0.03, 'focus-2': 0.03, 'focus-3': 0.03, 'restraint-1': -0.05, 'restraint-2': -0.03, 'restraint-3': -0.03, 'discharge': 0.03 };
 
 /** Works out the odds of rolling, setting and each card, then takes the best. */
 function expert(me: PlayerState, foe: Wizard, cards: CardId[]): Action {
@@ -96,9 +108,9 @@ function expert(me: PlayerState, foe: Wizard, cards: CardId[]): Action {
   for (const card of new Set(cards)) {
     if (WIN_CARDS.includes(card)) continue;
     const after: PlayerState = { ...me, power: Math.max(0, me.power + (getCard(card).power ?? 0)) };
-    if (card === 'arcane-shield') after.max += 2;
+    if (card === 'arcane-shield') after.max += 1;
     if (card === 'constraint') after.die -= 1;
-    if (card === 'self-control') after.safe = true;
+    if (card === 'discharge') after.safe = true;
     const result = judge(after);
     const worth = (after.power === after.max ? result.set : Math.max(result.roll, result.set)) - (PRICE[card] ?? 0);
     if (worth > top) { top = worth; pick = card; }

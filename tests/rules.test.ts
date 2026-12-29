@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARDS, type CardId } from '../src/data/cards';
-import { BOTS, chooseAction, LEVELS, pickNames } from '../src/rules/bots';
+import { autoStep, BOTS, chooseAction, LEVELS, pickNames } from '../src/rules/bots';
+import { bustChance } from '../src/rules/odds';
 import { act, buildDeck, canChoose, newMatch, nextRound, type Match, type PlayerId, type Random } from '../src/rules/match';
 
 function seeded(seed: number): Random {
@@ -88,11 +89,11 @@ test('Focus cannot pass the max and Restraint stops at 0', () => {
   assert.equal(play(fresh(powers(2, 0)), 0, 'restraint-3').players[0].power, 0);
 });
 
-test('Arcane Shield adds 2 to the max for one round and still deals damage', () => {
+test('Arcane Shield adds 1 to the max for one round and still deals damage', () => {
   const m = play(fresh(powers(11, 12)), 0, 'arcane-shield');
-  assert.equal(m.players[0].max, 14);
+  assert.equal(m.players[0].max, 13);
   m.players[1].status = 'set';
-  const done = act(m, 0, { type: 'roll' }, dice(3));
+  const done = act(m, 0, { type: 'roll' }, dice(2));
   assert.deepEqual(healths(done), [10, 9]);
   assert.equal(nextRound(done, seeded(1)).players[0].max, 12);
 });
@@ -106,8 +107,8 @@ test('Constraint makes the die smaller for this round only', () => {
   assert.equal(nextRound(both(m, 'set', 'set'), seeded(1)).players[0].die, 2);
 });
 
-test('Self Control undoes one overcharge, and only covers the next roll', () => {
-  const m = play(fresh(powers(10, 2)), 0, 'self-control');
+test('Discharge undoes one overcharge, and only covers the next roll', () => {
+  const m = play(fresh(powers(10, 2)), 0, 'discharge');
   const saved = both(m, 'roll', 'roll', dice(6, 1));
   assert.deepEqual([saved.players[0].power, saved.players[0].status, saved.players[0].safe], [10, 'playing', false]);
   assert.equal(both(m, 'roll', 'roll', dice(1, 1)).players[0].safe, false);
@@ -190,4 +191,31 @@ test('Hard and Expert never set on a total that is already beaten', () => {
     const m = fresh((x) => { powers(9, 11)(x); x.players[1].status = 'set'; x.players[0].hand = []; });
     assert.deepEqual(chooseAction(m, 0, level, never), { type: 'roll' });
   }
+});
+
+test('the bust chance follows the die, extra dice and Discharge', () => {
+  const at = (power: number, change = {}) => bustChance({ power, max: 12, die: 2, dice: 1, plus: 0, safe: false, ...change });
+  assert.equal(at(6), 0);
+  assert.ok(Math.abs(at(7) - 1 / 6) < 1e-9);
+  assert.ok(Math.abs(at(11) - 5 / 6) < 1e-9);
+  assert.equal(at(11, { safe: true }), 0);
+  assert.equal(at(10, { die: 0 }), 0);
+  assert.ok(Math.abs(at(6, { dice: 2 }) - 21 / 36) < 1e-9);
+});
+
+test('a reveal says what each wizard did', () => {
+  let m = play(fresh(powers(10, 4)), 0, 'discharge');
+  m = both(m, 'roll', 'set', dice(6));
+  assert.deepEqual(m.reveals, [{ did: 'roll', from: 10, cards: ['discharge'], saved: true, burning: false }, { did: 'set', from: 4, cards: [], saved: false, burning: false }]);
+});
+
+test('bots answer only the current choice, and the stage always goes up', () => {
+  const random = seeded(8);
+  let m = act(newMatch(random), 0, { type: 'roll' }, random);
+  const next = autoStep(m, ['human', 'hard'], random)!;
+  assert.equal(next.stage, m.stage + 1);
+  m = newMatch(random);
+  assert.equal(autoStep(m, ['human', 'human'], random), null);
+  for (let n = autoStep(m, ['easy', 'expert'], random); n; n = autoStep(n, ['easy', 'expert'], random)) { assert.equal(n.stage, m.stage + 1); m = n; }
+  assert.notEqual(m.winner, null);
 });

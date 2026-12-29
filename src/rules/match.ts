@@ -23,7 +23,7 @@ export interface Wizard {
   /** Added to every die roll. Arcane Blast makes it 1. */
   plus: number;
   status: Status;
-  /** Self Control covers the next roll. */
+  /** Discharge covers the next roll. */
   safe: boolean;
   played: CardId[];
   /** The last dice thrown this round. */
@@ -40,7 +40,22 @@ export interface PlayerState extends Wizard {
   deck: CardId[]; hand: CardId[]; discard: CardId[];
 }
 export type Outcome = { kind: 'win'; winner: PlayerId; damage: number } | { kind: 'tie' } | { kind: 'both-overcharged' };
+/** What a wizard did at the last reveal, for the screen to play back. */
+export interface Reveal {
+  did: 'roll' | 'set' | 'waited';
+  /** Power after cards, before the roll. */
+  from: number;
+  cards: CardId[];
+  /** Discharge undid the roll. */
+  saved: boolean;
+  /** Their Fireball was already burning before this reveal. */
+  burning: boolean;
+}
 export interface Match {
+  /** Goes up with every reveal and every new round, and never goes back. */
+  stage: number;
+  /** Null at the start of a round. */
+  reveals: [Reveal, Reveal] | null;
   duel: number;
   round: number;
   players: [PlayerState, PlayerState];
@@ -72,10 +87,10 @@ export const buildDeck = (without?: CardId): CardId[] =>
 const freshRound = () => ({ power: 0, max: BASE_MAX, die: D6, dice: 1, plus: 0, status: 'playing' as Status, safe: false, played: [], faces: [], choice: null });
 
 /** `decks` is only for testing how strong a card is. */
-export function newMatch(random: Random, names: [string, string] = ['Player 1', 'Player 2'], decks: [CardId[], CardId[]] = [buildDeck(), buildDeck()]): Match {
+export function newMatch(random: Random, names: [string, string] = ['Player 1', 'Player 2'], decks: [CardId[], CardId[]] = [buildDeck(), buildDeck()], stage = 0): Match {
   const player = (deck: CardId[]): PlayerState => ({ ...freshRound(), health: HEALTH, duels: 0, burning: false, next: {}, deck: shuffle(deck, random), hand: [], discard: [] });
   const players: [PlayerState, PlayerState] = [player(decks[0]), player(decks[1])];
-  const match: Match = { duel: 1, round: 0, players, seen: [look(players[0]), look(players[1])], outcome: null, duelEnd: null, winner: null, names, log: [] };
+  const match: Match = { stage, reveals: null, duel: 1, round: 0, players, seen: [look(players[0]), look(players[1])], outcome: null, duelEnd: null, winner: null, names, log: [] };
   startRound(match, random);
   return match;
 }
@@ -88,6 +103,8 @@ const reveal = (match: Match) => { match.seen = [look(match.players[0]), look(ma
 
 function startRound(match: Match, random: Random) {
   match.round += 1;
+  match.stage += 1;
+  match.reveals = null;
   match.outcome = null;
   const hexed = match.players.some((p) => p.next.hex);
   for (const p of match.players) {
@@ -136,7 +153,7 @@ export function canPlay(p: PlayerState, card: CardId): boolean {
   if (change > 0) return p.power + change <= p.max;
   if (change < 0) return p.power > 0;
   if (card === 'constraint') return p.die > 0;
-  if (card === 'self-control') return !p.safe;
+  if (card === 'discharge') return !p.safe;
   return card === 'arcane-shield' || !p.played.includes(card);
 }
 
@@ -153,9 +170,9 @@ export function act(before: Match, player: PlayerId, action: Action, random: Ran
     p.discard.push(action.card);
     p.played.push(action.card);
     p.power = Math.max(0, p.power + (getCard(action.card).power ?? 0));
-    if (action.card === 'arcane-shield') p.max += 2;
+    if (action.card === 'arcane-shield') p.max += 1;
     if (action.card === 'constraint') p.die -= 1;
-    if (action.card === 'self-control') p.safe = true;
+    if (action.card === 'discharge') p.safe = true;
     if (p.power !== p.max) return match;
     p.choice = 'set';
   } else {
@@ -167,10 +184,12 @@ export function act(before: Match, player: PlayerId, action: Action, random: Ran
 
 /** Both have chosen: show the cards and the rolls together. */
 function resolve(match: Match, random: Random) {
-  match.players.forEach((p, i) => {
+  match.stage += 1;
+  match.reveals = match.players.map((p, i) => {
     const name = match.names[i as PlayerId];
-    const shown = match.seen[i as PlayerId].played.length;
-    for (const card of p.played.slice(shown)) match.log.push(`${name} plays ${getCard(card).name}.`);
+    const cards = p.played.slice(match.seen[i as PlayerId].played.length);
+    const reveal: Reveal = { did: p.choice ?? 'waited', from: p.power, cards, saved: false, burning: p.burning };
+    for (const card of cards) match.log.push(`${name} plays ${getCard(card).name}.`);
     if (p.choice === 'set') {
       p.status = 'set';
       match.log.push(`${name} sets at ${p.power}.`);
@@ -182,7 +201,8 @@ function resolve(match: Match, random: Random) {
         p.power = total;
         if (total === p.max) p.status = 'set';
       } else if (p.safe) {
-        match.log.push(`${name} would overcharge, but Self Control undoes the roll.`);
+        match.log.push(`${name} would overcharge, but Discharge undoes the roll.`);
+        reveal.saved = true;
       } else {
         match.log.push(`${name} overcharges with ${total}!`);
         p.power = 0;
@@ -191,7 +211,8 @@ function resolve(match: Match, random: Random) {
       p.safe = false;
     }
     p.choice = null;
-  });
+    return reveal;
+  }) as [Reveal, Reveal];
   if (match.players.every((p) => p.status !== 'playing')) endRound(match);
   reveal(match);
 }

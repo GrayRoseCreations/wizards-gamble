@@ -89,9 +89,13 @@ export const duelValue = remember((me, foe): { roll: number; set: number } => {
   const best = (p: number, f: number): number => {
     const key = p * 100 + f;
     let value = memo.get(key);
-    // Self Control can leave power where it was, but the enemy always moves on, so this ends.
+    // Discharge can leave power where it was, but the enemy always moves on, so this ends.
     if (value === undefined) { value = Math.max(setAt(p, f), rollAt(p, f, false)); memo.set(key, value); }
     return value;
   };
   return { roll: rollAt(me.power, foe.power, me.safe), set: setAt(me.power, foe.power) };
 });
+
+/** The chance that the next roll overcharges, from 0 to 1. */
+export const bustChance = (me: Fighter): number =>
+  me.safe ? 0 : rolls(me).reduce((sum, [add, p]) => (me.power + add > me.max ? sum + p : sum), 0);

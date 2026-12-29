@@ -2,19 +2,21 @@
 
 A two-player dice duel by GrayRose Creations Games. Roll to charge your power, play cards to bend the odds, and set before you overcharge.
 
-The rules, bots and pixel art are here. The screens are not built yet, so there is no site to deploy.
-
 Needs Node.js 22.12 or newer.
 
 | Command | What it does |
 | --- | --- |
 | `npm install` | Installs the project |
-| `npm test` | Checks the rules, cards and bots |
+| `npm run dev` | Runs the game and prints addresses for this computer and for phones on the same Wi-Fi |
+| `npm test` | Checks the rules, cards, bots and online play |
 | `npm run simulate` | Plays bots against each other, then tests how strong each card is |
+| `npm run build` | Makes the finished site in `dist/` |
+| `python3 tools/draw_art.py` | Redraws all pixel art in `public/`. Needs Pillow |
 
 The rules come from "Wizard's Gamble - Consolidated Game Design Document" in Google Drive.
 
-- `src/data/cards.ts`: the 14 cards
-- `src/rules/match.ts`: the rules
-- `src/rules/bots.ts` and `src/rules/odds.ts`: the four bot levels
-- `public/`: two-frame pixel art for the wizards, dice and beams
+All sounds are made in code, in `src/sound.ts`.
+
+Online play uses the Firebase project shared by all Game Hub games. Its settings and database rules live in the `killer-escape` repo. The host's device runs the match.
+
+Every push to `main` deploys the site to GitHub Pages. This needs Settings > Pages > Source set to "GitHub Actions".
