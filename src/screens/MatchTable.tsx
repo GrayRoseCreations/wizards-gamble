@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Arena } from '../components/Arena';
 import { CardFace } from '../components/CardFace';
 import { getCard } from '../data/cards';
-import { canChoose, canPlay, DICE, other, type Action, type Match, type PlayerId } from '../rules/match';
+import { canChoose, canPlay, DICE, other, TIE_DAMAGE, type Action, type Match, type PlayerId } from '../rules/match';
 import type { Color, Speed } from '../savedMatch';
 import { play, setSoundLevel, useSoundLevel } from '../sound';
 import { addMoment, advance, newest, PACE, phasesOf, startPlayback, timeOf, type Moment, type Phase } from './playback';
@@ -154,8 +154,8 @@ function noteFor(match: Match, phase: Phase, names: readonly [string, string], c
     return events.join(' ') || 'The beams clash.';
   }
   if (outcome && (phase === 'result' || duelEnd === null)) {
-    if (outcome.kind === 'tie') return 'A tie! Nobody loses Health.';
-    if (outcome.kind === 'both-overcharged') return 'Both overcharged. You each lose 1 Health.';
+    if (outcome.kind === 'tie') return `A tie! You each lose ${TIE_DAMAGE} Health.`;
+    if (outcome.kind === 'both-overcharged') return `Both overcharged. You each lose ${TIE_DAMAGE} Health.`;
     const loser = other(outcome.winner);
     return `${outcome.winner === you ? 'You win' : `${plain[outcome.winner]} wins`} the round. ${loser === you ? 'You lose' : `${plain[loser]} loses`} ${outcome.damage} Health.`;
   }

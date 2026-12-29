@@ -80,7 +80,11 @@ test('Health and power change only once the playback gets there', () => {
   const done = act(match, 0, { type: 'roll' }, () => 0.99);
   assert.equal(done.outcome?.kind, 'win');
   const health = (phase: 'roll' | 'land' | 'result') => shownWizard(done, 0, phase, false).health;
-  assert.deepEqual([health('roll'), health('land'), health('result')], [10, 10, 9]);
+  assert.deepEqual([health('roll'), health('land'), health('result')], [10, 10, 8]);
+  const tied = structuredClone(done);
+  tied.outcome = { kind: 'tie' };
+  assert.deepEqual(phasesOf(tied), ['roll', 'land', 'result', 'shrug', 'choose']);
+  assert.equal(shownWizard({ ...tied, players: tied.players }, 1, 'land', false).health, tied.players[1].health + 1);
   assert.deepEqual([shownWizard(done, 0, 'roll', false).power, shownWizard(done, 0, 'land', false).status], [11, 'overcharged']);
 });
 

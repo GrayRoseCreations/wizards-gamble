@@ -250,54 +250,100 @@ def scene(kind):
     im = Image.new('RGBA', (48, 32), KIND[kind][0]); r = rect(im)
     for x, y in ((3, 4), (12, 26), (40, 6), (44, 22), (24, 2), (6, 17)): r(x, y, 1, 1, KIND[kind][1])
     r(0, 28, 48, 4, KIND[kind][1]); return im, r
-def orb(r, x, y, a, b, s=8): r(x+1, y, s-2, s, a); r(x, y+1, s, s-2, a); r(x+2, y+2, s-5, s-5, b); r(x+2, y+2, 2, 2, '#ffffff')
 def paste(im, pic, x, y): im.alpha_composite(pic, (x, y))
+def glow(r, x, y, size, edge, light):
+    """An energy ball centered on x, y."""
+    for dy in range(-size, size+1):
+        for dx in range(-size, size+1):
+            d = math.hypot(dx, dy)
+            if d <= size: r(x+dx, y+dy, 1, 1, '#ffffff' if d <= size*0.35 else light if d <= size*0.7 else edge)
 def focus(n):
+    """The staff swells with power and the number jumps."""
     def draw(f):
-        im, r = scene('power'); r(10, 14, 3, 14, WOOD); orb(r, 7, 5-f, '#4cc38a', '#a5f0cb')
-        write(r, f'+{n}', 23, 9, '#eafff4', 3)
-        for i in range(n): r(19+i*9, 24-(f+i) % 2*2, 3, 1, '#a5f0cb'); r(20+i*9, 23-(f+i) % 2*2, 1, 3, '#a5f0cb')
+        im, r = scene('power'); paste(im, idle('blue', f+1).crop((2, 0, 25, 32)), 0, 0)
+        if f:
+            for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0), (1, 1), (-1, 1), (1, -1)):
+                for k in (7, 8, 9): r(17+dx*k, 7+dy*k, 1, 1, '#a5f0cb')
+        glow(r, 17, 7, 5 if f else 2, '#4cc38a', '#a5f0cb')
+        write(r, f'+{n}', 26, 12-f*7, '#ffffff' if f else '#a5f0cb', 3)
+        for i in range(n if f else 0): sparkle(r, 30+i*6, 22, '#4cc38a')
         return im
     return draw
 def restraint(n):
+    """Chains snap tight and the power shrinks."""
     def draw(f):
-        im, r = scene('drop'); r(10, 14, 3, 14, WOOD); orb(r, 7, 6+f, '#3f7fb0', '#8fc4e8')
-        for y in (8, 12): r(5, y+f, 12, 1, '#c9d2dc'); r(5+f, y+f, 2, 1, '#6d7a88'); r(12+f, y+f, 2, 1, '#6d7a88')
-        write(r, f'-{n}', 23, 8+f, '#e6f4ff', 3)
+        im, r = scene('drop'); paste(im, idle('blue', 1).crop((2, 0, 25, 32)), 0, 0)
+        glow(r, 17, 7, 2 if f else 6, '#3f7fb0', '#8fc4e8')
+        for y in ((5, 9) if f else (1, 13)):
+            for x in range(11 if f else 8, 24 if f else 27, 3): r(x, y, 2, 1, '#e3e9f0'); r(x+2, y, 1, 1, '#6d7a88')
+        if f:
+            for x in (11, 22): r(x, 4, 1, 7, '#e3e9f0')
+        write(r, f'-{n}', 26, 11 if f else 4, '#8fc4e8' if f else '#ffffff', 3)
         return im
     return draw
 def art_shield(f):
-    im, _ = scene('self'); paste(im, idle('blue', f+1).crop((2, 0, 25, 32)), 12, 0); paste(im, bubble(f).resize((32, 32), 0), 6, 0); return im
+    """A red bolt flies in and bursts on the bubble."""
+    im, r = scene('self'); paste(im, idle('blue', f+1).crop((2, 0, 25, 32)), 5, 0); paste(im, bubble(f).resize((31, 32), 0), 0, 0)
+    if f:
+        burst(r, 31, 14, '#ffc9cd', '#ff5563', 8)
+        for x, y in ((38, 4), (43, 9), (41, 22), (36, 25)): r(x, y, 2, 2, '#ff5563')
+    else:
+        r(36, 12, 12, 5, '#ff5563'); r(35, 13, 13, 3, '#ffc9cd'); r(34, 14, 14, 1, '#ffffff')
+    return im
 def art_constraint(f):
-    im, r = scene('self'); paste(im, die('blue', 6, 6), 2, 5); ImageDraw.Draw(im).polygon([(38, 12), (45, 26), (31, 26)], fill=C['blue']['m'], outline=C['blue']['l'])
-    r(25, 14, 4+f, 2, GOLD); r(27+f, 12, 1, 6, GOLD); r(28+f, 13, 1, 4, GOLD); r(29+f, 14, 1, 2, GOLD); return im
+    """Two clamps squeeze a d6 into a d4."""
+    im, r = scene('self'); d = ImageDraw.Draw(im)
+    if f: d.polygon([(24, 9), (33, 25), (15, 25)], fill=C['blue']['m'], outline=C['blue']['l']); write(r, '4', 23, 17, '#ffffff')
+    else: paste(im, die('blue', 6, 6), 13, 4)
+    at = 6 if f else 0
+    r(at, 6, 4, 20, '#8d8599'); r(at+4, 4, 3, 24, GOLD); r(44-at, 6, 4, 20, '#8d8599'); r(41-at, 4, 3, 24, GOLD)
+    return im
 def art_discharge(f):
-    im, r = scene('self'); r(22, 13, 3, 15, WOOD); orb(r, 19, 4, '#ffe98a', '#ffffff')
-    d = ImageDraw.Draw(im)
-    for side in (-1, 1):
-        a = [(23, 9), (23+side*8, 6+f*3), (23+side*11, 14-f*2), (23+side*17, 11+f*4), (23+side*20, 27)]
-        d.line(a, fill='#ffb02e', width=3); d.line(a, fill='#fff7cf', width=1)
+    """The staff overloads, then lightning carries it to the ground."""
+    im, r = scene('self'); r(23, 13, 3, 15, WOOD); d = ImageDraw.Draw(im)
+    if f:
+        for side in (-1, 1):
+            for bolt in ([(24, 8), (24+side*8, 5), (24+side*11, 14), (24+side*17, 11), (24+side*20, 27)], [(24, 9), (24+side*5, 15), (24+side*9, 17), (24+side*10, 27)]):
+                d.line(bolt, fill='#ffb02e', width=3); d.line(bolt, fill='#fff7cf', width=1)
+        for x in (3, 13, 33, 43): r(x, 26, 4, 2, '#ffe98a')
+        glow(r, 24, 8, 3, '#ffb02e', '#ffe98a')
+    else:
+        glow(r, 24, 9, 8, '#ff6a1f', '#ffb02e')
+        for x, y in ((13, 3), (34, 4), (12, 15), (35, 16)): r(x, y, 2, 2, '#ff6a1f')
     return im
 def art_gamble(f):
     im, r = scene('self'); paste(im, die('red', 2, 'roll1' if f else 2), 13, 1 if f else 5); r(8, 26, 32, 2, GOLD)
     write(r, '1', 5, 10, GOLD, 2); write(r, '2', 38, 10, GOLD, 2); return im
 def art_blast(f):
+    """The beam shoots across and bursts into a +1."""
     im, r = scene('attack')
-    for x in range(0, 30, 16): paste(im, beam('red', 6, f), x, 4)
-    burst(r, 32, 12, '#ffe98a', '#ff6a1f', 9+f); write(r, '+1', 5, 19, '#fff3d6', 1); return im
+    if not f:
+        paste(im, beam('red', 6, 0), 0, 0); r(16, 6, 5, 4, C['red']['l']); r(16, 7, 7, 2, '#ffffff'); write(r, '+1', 17, 17, '#8a3413', 2)
+    else:
+        for x in (0, 16): paste(im, beam('red', 6, 1), x, 0)
+        burst(r, 37, 8, '#ffe98a', '#ff6a1f', 9); write(r, '+1', 17, 17, '#ffe98a', 2)
+    return im
 def art_hex(f):
-    im, r = scene('attack'); d = ImageDraw.Draw(im); c = '#c58bff' if f else '#9a55e8'
-    d.polygon([(24, 1), (36, 8), (36, 21), (24, 28), (12, 21), (12, 8)], outline=c); d.polygon([(24, 3), (34, 9), (34, 20), (24, 26), (14, 20), (14, 9)], outline=c)
-    d.ellipse((16, 9, 32, 20), fill='#f4e8ff'); r(22, 10, 5, 9, '#6d2bb5'); r(23+f, 12, 2, 5, LINE)
-    for x, y in ((5, 6), (42, 9), (7, 21), (41, 24)): sparkle(r, x, y+f-1, c)
+    """The eye opens."""
+    im, r = scene('attack'); d = ImageDraw.Draw(im); c = '#c58bff' if f else '#7a3fc0'
+    for points in ([(24, 1), (37, 8), (37, 21), (24, 28), (11, 21), (11, 8)], [(24, 3), (35, 9), (35, 20), (24, 26), (13, 20), (13, 9)]): d.polygon(points, outline=c)
+    if f:
+        d.ellipse((15, 8, 33, 21), fill='#f4e8ff'); d.ellipse((20, 9, 28, 20), fill='#8a35dd'); r(23, 11, 3, 8, LINE); r(21, 11, 2, 2, '#ffffff')
+        for x, y in ((5, 5), (43, 7), (6, 20), (42, 22)): sparkle(r, x, y, c); r(x-2, y+1, 5, 1, c)
+    else:
+        d.arc((15, 6, 33, 18), 20, 160, fill='#c58bff', width=2)
+        for x in (18, 23, 28): r(x, 18 if x == 23 else 17, 1, 3, '#c58bff')
     return im
 def art_enrage(f):
     im, r = scene('attack'); paste(im, die('red', 6, 'roll1' if f else 5), 1, 4-f*2); paste(im, die('red', 6, 3 if f else 'roll2'), 25, 5+f)
     for x in (22, 25): r(x, 2+f, 1, 4, '#ffb02e')
     return im
 def art_fireball(f):
-    im, r = scene('attack'); paste(im, blaze(f), 14, 0)
-    for i, (x, y, w) in enumerate(((2, 8, 12), (5, 15, 10), (1, 22, 13))): r(x+(f+i) % 2*2, y, w, 2, FIRE[i % 2])
+    """It roars across the card."""
+    im, r = scene('attack'); paste(im, blaze(f), 16 if f else 4, 0)
+    for i, (y, w) in enumerate(((7, 14), (13, 19), (20, 16), (24, 9))): r(0, y, max(2, w-(0 if f else 10)), 2, FIRE[i % 3])
+    if f:
+        for x, y in ((3, 3), (9, 17), (14, 26), (5, 10)): r(x, y, 2, 2, FIRE[1])
     return im
 CARDS = {**{f'focus-{n}': focus(n) for n in (1, 2, 3)}, **{f'restraint-{n}': restraint(n) for n in (1, 2, 3)}, 'arcane-shield': art_shield, 'constraint': art_constraint,
          'discharge': art_discharge, 'gamble': art_gamble, 'arcane-blast': art_blast, 'hex': art_hex, 'enrage': art_enrage, 'fireball': art_fireball}

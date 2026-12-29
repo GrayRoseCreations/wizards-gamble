@@ -1,12 +1,12 @@
-import type { Match, PlayerId, Wizard } from '../rules/match';
+import { damageTo, type Match, type PlayerId, type Wizard } from '../rules/match';
 import type { Speed } from '../savedMatch';
 
 /** One version of the match. `seq` goes up with every change. */
 export interface Moment { match: Match; seq: number }
 
 /** The parts of a reveal, in order. The match waits for the next choice in "choose". */
-export type Phase = 'start' | 'cards' | 'roll' | 'land' | 'result' | 'duel' | 'choose';
-const TIMES: Record<Exclude<Phase, 'choose'>, number> = { start: 900, cards: 1100, roll: 1000, land: 800, result: 1700, duel: 2600 };
+export type Phase = 'start' | 'cards' | 'roll' | 'land' | 'result' | 'shrug' | 'duel' | 'choose';
+const TIMES: Record<Exclude<Phase, 'choose'>, number> = { start: 900, cards: 1100, roll: 1000, land: 800, result: 1700, shrug: 1000, duel: 2600 };
 export const PACE: Record<Speed, number> = { slow: 1.6, normal: 1, fast: 0.55 };
 export const timeOf = (phase: Phase, speed: Speed) => (phase === 'choose' ? 0 : TIMES[phase] * PACE[speed]);
 
@@ -17,6 +17,7 @@ export function phasesOf({ reveals, outcome, duelEnd }: Match): Phase[] {
   if (reveals.some((r) => r.did === 'roll')) phases.push('roll');
   phases.push('land');
   if (outcome) phases.push('result');
+  if (outcome?.kind === 'tie' && duelEnd === null) phases.push('shrug');
   if (duelEnd !== null) phases.push('duel');
   return [...phases, 'choose'];
 }
@@ -57,12 +58,11 @@ export function shownWizard(match: Match, player: PlayerId, phase: Phase, isMine
   const reveal = match.reveals?.[player];
   const wizard: Wizard = { ...(phase === 'choose' && isMine ? state : match.seen[player]) };
   if (reveal && reveal.did !== 'waited' && (phase === 'cards' || phase === 'roll')) Object.assign(wizard, { power: reveal.from, status: 'playing' });
-  const isDamageShown = phase === 'result' || phase === 'duel' || phase === 'choose';
-  const damage = !outcome || outcome.kind === 'tie' ? 0 : outcome.kind === 'both-overcharged' ? 1 : outcome.winner === player ? 0 : outcome.damage;
+  const isDamageShown = phase === 'result' || phase === 'shrug' || phase === 'duel' || phase === 'choose';
   const isDuelShown = phase === 'duel' || phase === 'choose';
   return {
     ...wizard,
-    health: state.health + (isDamageShown ? 0 : damage),
+    health: state.health + (outcome && !isDamageShown ? damageTo(outcome, player) : 0),
     duels: state.duels - (duelEnd === player && !isDuelShown ? 1 : 0),
     onFire: (reveal ? reveal.burning : state.burning) || wizard.played.includes('fireball')
   };

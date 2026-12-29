@@ -5,6 +5,11 @@ export type Random = () => number;
 export type Status = 'playing' | 'set' | 'overcharged';
 
 export const HEALTH = 10;
+/** Health lost by the loser of a round. */
+export const WIN_DAMAGE = 2;
+/** Health each player loses when a round is tied or both overcharge. */
+export const TIE_DAMAGE = 1;
+const FIREBALL_EXTRA = 1;
 export const HAND = 3;
 export const BASE_MAX = 12;
 export const HEX_MAX = 16;
@@ -40,6 +45,9 @@ export interface PlayerState extends Wizard {
   deck: CardId[]; hand: CardId[]; discard: CardId[];
 }
 export type Outcome = { kind: 'win'; winner: PlayerId; damage: number } | { kind: 'tie' } | { kind: 'both-overcharged' };
+/** The Health a player lost in a finished round. */
+export const damageTo = (outcome: Outcome, player: PlayerId): number =>
+  outcome.kind !== 'win' ? TIE_DAMAGE : outcome.winner === player ? 0 : outcome.damage;
 /** What a wizard did at the last reveal, for the screen to play back. */
 export interface Reveal {
   did: 'roll' | 'set' | 'waited';
@@ -224,14 +232,16 @@ function endRound(match: Match) {
   if (difference === 0) {
     const both = a.status === 'overcharged';
     match.outcome = { kind: both ? 'both-overcharged' : 'tie' };
-    if (both) for (const p of match.players) p.health -= 1;
-    for (const p of match.players) p.burning = false;
-    match.log.push(both ? 'Both overcharged. Each loses 1 Health.' : 'The round is a tie.');
+    for (const p of match.players) {
+      p.health -= TIE_DAMAGE;
+      p.burning = false;
+    }
+    match.log.push(`${both ? 'Both overcharged' : 'The round is a tie'}. Each loses ${TIE_DAMAGE} Health.`);
   } else {
     const winner: PlayerId = difference > 0 ? 0 : 1;
     const won = match.players[winner];
     const lost = match.players[other(winner)];
-    const damage = Math.min(lost.health, won.burning ? 2 : 1);
+    const damage = Math.min(lost.health, WIN_DAMAGE + (won.burning ? FIREBALL_EXTRA : 0));
     lost.health -= damage;
     lost.burning = false;
     if (won.played.includes('fireball')) won.burning = true;

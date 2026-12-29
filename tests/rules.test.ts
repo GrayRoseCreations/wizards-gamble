@@ -62,26 +62,26 @@ test('when one sets, the other plays on alone', () => {
   m = act(m, 1, { type: 'roll' }, dice(4));
   assert.equal(m.players[1].power, 11);
   m = act(m, 1, { type: 'set' }, never);
-  assert.deepEqual(m.outcome, { kind: 'win', winner: 1, damage: 1 });
-  assert.deepEqual(healths(m), [9, 10]);
+  assert.deepEqual(m.outcome, { kind: 'win', winner: 1, damage: 2 });
+  assert.deepEqual(healths(m), [8, 10]);
 });
 
 test('an overcharge drops power to 0, and the other can still overcharge too', () => {
   let m = both(fresh(powers(10, 10)), 'roll', 'roll', dice(5, 1));
   assert.deepEqual([m.players[0].status, m.players[0].power, m.outcome], ['overcharged', 0, null]);
   const alone = act(m, 1, { type: 'set' }, never);
-  assert.deepEqual(healths(alone), [9, 10]);
+  assert.deepEqual(healths(alone), [8, 10]);
   m = act(m, 1, { type: 'roll' }, dice(6));
   assert.deepEqual(m.outcome, { kind: 'both-overcharged' });
   assert.deepEqual(healths(m), [9, 9]);
 });
 
-test('reaching the max sets you, by roll or by Focus, and ties cost nothing', () => {
+test('reaching the max sets you, by roll or by Focus, and a tie costs both 1 Health', () => {
   let m = play(fresh(powers(9, 8)), 0, 'focus-3');
   assert.equal(canChoose(m, 0), false);
   m = act(m, 1, { type: 'roll' }, dice(4));
   assert.deepEqual(m.outcome, { kind: 'tie' });
-  assert.deepEqual(healths(m), [10, 10]);
+  assert.deepEqual(healths(m), [9, 9]);
 });
 
 test('Focus cannot pass the max and Restraint stops at 0', () => {
@@ -94,7 +94,7 @@ test('Arcane Shield adds 1 to the max for one round and still deals damage', () 
   assert.equal(m.players[0].max, 13);
   m.players[1].status = 'set';
   const done = act(m, 0, { type: 'roll' }, dice(2));
-  assert.deepEqual(healths(done), [10, 9]);
+  assert.deepEqual(healths(done), [10, 8]);
   assert.equal(nextRound(done, seeded(1)).players[0].max, 12);
 });
 
@@ -139,17 +139,18 @@ test('Gamble shrinks the die of whoever wins, no matter who played it', () => {
 
 test('Fireball adds 1 damage to each win in a row, until a round is not won', () => {
   let m = winWith('fireball');
-  assert.deepEqual(healths(m), [10, 9]);
+  assert.deepEqual(healths(m), [10, 8]);
   const round = (a: number, b: number) => {
     const next = structuredClone(m);
     powers(a, b)(next);
     m = nextRound(both(next, 'set', 'set'), seeded(4));
     return healths(m)[1];
   };
-  assert.equal(round(8, 5), 7);
   assert.equal(round(8, 5), 5);
-  assert.equal(round(6, 6), 5);
-  assert.equal(round(8, 5), 4);
+  assert.equal(round(8, 5), 2);
+  assert.equal(round(6, 6), 1);
+  m.players[1].health = 9;
+  assert.equal(round(8, 5), 7);
 });
 
 test('first to 2 duels wins, and each duel starts fresh', () => {

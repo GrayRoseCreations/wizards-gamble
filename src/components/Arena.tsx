@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { getCard } from '../data/cards';
-import { DICE, HEALTH, type Match, type PlayerId } from '../rules/match';
+import { damageTo, DICE, HEALTH, type Match, type PlayerId } from '../rules/match';
 import { bustChance } from '../rules/odds';
 import { otherColor, type Color } from '../savedMatch';
 import { shownWizard, type Phase, type Shown } from '../screens/playback';
@@ -16,7 +16,7 @@ function poseOf(match: Match, player: PlayerId, now: Shown, phase: Phase): Pose 
   const { outcome, duelEnd } = match;
   const isOver = outcome !== null && phase !== 'cards' && phase !== 'roll' && phase !== 'land';
   if (isOver && duelEnd !== null && phase !== 'result') return now.health <= 0 ? 'down' : 'win';
-  if (isOver) return outcome.kind === 'tie' ? 'shrug' : outcome.kind === 'win' && outcome.winner === player ? 'brace' : 'hit';
+  if (isOver) return outcome.kind === 'tie' && phase !== 'result' ? 'shrug' : outcome.kind === 'win' && outcome.winner === player ? 'brace' : 'hit';
   if (now.status === 'overcharged') return 'bust';
   if (now.status === 'set') return 'brace';
   return now.power > 0 ? 'cast' : 'idle';
@@ -74,7 +74,7 @@ const PowerBar = ({ side, color, now }: Fighter) => (
 const REACH = 106;
 
 function Stage({ match, phase, left, right }: { match: Match; phase: Phase; left: Fighter; right: Fighter }) {
-  const outcome = phase === 'result' || (phase === 'choose' && match.duelEnd === null) ? match.outcome : null;
+  const outcome = phase === 'result' || phase === 'shrug' || (phase === 'choose' && match.duelEnd === null) ? match.outcome : null;
   const isDuelOver = match.duelEnd !== null && (phase === 'duel' || phase === 'choose');
   const winner = outcome?.kind === 'win' ? [left, right].find((f) => f.player === outcome.winner)! : null;
   const total = left.now.power + right.now.power;
@@ -150,7 +150,7 @@ function WizardSprite(fighter: Fighter & { phase: Phase; isSaved: boolean }) {
 function Labels({ player, side, now, match, phase }: Fighter & { match: Match; phase: Phase }) {
   const reveal = match.reveals?.[player];
   const { outcome } = match;
-  const lost = phase !== 'result' || !outcome || outcome.kind === 'tie' ? 0 : outcome.kind === 'both-overcharged' ? 1 : outcome.winner === player ? 0 : outcome.damage;
+  const lost = phase === 'result' && outcome ? damageTo(outcome, player) : 0;
   const isDuelOver = match.duelEnd !== null && (phase === 'duel' || phase === 'choose');
   const states = isDuelOver ? [] : [
     now.status === 'overcharged' && 'Overcharged', now.status === 'set' && 'Set', phase === 'land' && reveal?.saved && 'Discharged!',

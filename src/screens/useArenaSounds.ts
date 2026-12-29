@@ -42,9 +42,10 @@ export function useArenaSounds(match: Match, phase: Phase, controls: readonly Pl
       }
     }
     if (phase === 'result' && outcome) {
-      if (outcome.kind === 'tie') say(0, 'tie');
+      if (outcome.kind === 'tie') { say(0, 'tie'); say(130, 'hit'); }
       else say(150, outcome.kind === 'win' && shownWizard(match, outcome.winner, phase, false).onFire ? 'fireHit' : 'hit');
     }
+    if (phase === 'shrug') say(0, 'shrug');
     if (phase === 'duel') {
       const isLost = duelEnd !== 'tie' && controls.length === 1 && controls[0] !== duelEnd;
       say(0, duelEnd === 'tie' ? 'duelTie' : isLost ? 'defeat' : 'victory');

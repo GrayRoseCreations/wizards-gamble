@@ -86,7 +86,7 @@ function hard(me: PlayerState, foe: Wizard, cards: CardId[]): Action {
     const card = cards.find((c) => getCard(c).power === change);
     if (card) return play(card);
   }
-  // Never set on a losing total: a tie is worth keeping, a loss is not.
+  // Never set on a losing total: a tie costs both the same, a loss costs only you.
   return gap <= 3 && !(foe.status === 'set' && me.power < foe.power) ? SET : ROLL;
 }
 

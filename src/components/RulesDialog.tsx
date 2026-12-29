@@ -21,7 +21,8 @@ export function RulesDialog({ onClose }: { onClose: () => void }) {
           <li><strong>Set:</strong> locks your power for the round. Reaching your max exactly sets you too.</li>
           <li><strong>Overcharge:</strong> going over your max drops your power to 0 and ends your round.</li>
           <li><strong>When one player is done,</strong> the other keeps going alone until they set or overcharge.</li>
-          <li><strong>Higher power wins</strong> and the loser loses 1 Health. If one player overcharged, the other wins. If both did, both lose 1. On a tie, nobody does.</li>
+          <li><strong>Higher power wins</strong> and the loser loses 2 Health. If one player overcharged, the other wins.</li>
+          <li><strong>A tie costs both of you 1 Health.</strong> So does both overcharging.</li>
           <li><strong>Watch the staff:</strong> it shakes when your next roll could overcharge. The harder it shakes, the bigger the risk.</li>
           <li><strong>Dice sizes:</strong> d2 (a coin), d4, d6 and d8. You normally roll a d6.</li>
           <li><strong>Same card twice in a round:</strong> two Arcane Shields or two Constraints add up. Gamble and the orange cards can only be played once a round.</li>
