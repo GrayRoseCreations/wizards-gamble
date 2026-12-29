@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { DICE, type Match, type PlayerId } from '../rules/match';
 import { bustChance } from '../rules/odds';
-import { playLater } from '../sound';
+import { playLater, type Sounds } from '../sound';
 import { shownWizard, type Phase } from './playback';
 
 /** Plays the sounds that go with each phase. Your own cards sound when you tap them, so they stay quiet here. */
@@ -9,7 +9,7 @@ export function useArenaSounds(match: Match, phase: Phase, controls: readonly Pl
   const dice = useRef<string[]>([]);
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const say: typeof playLater = (...sound) => { const timer = playLater(...sound); timers.push(timer); return timer; };
+    const say = <K extends keyof Sounds>(wait: number, name: K, ...args: Parameters<Sounds[K]>) => { timers.push(playLater(wait, name, ...args)); };
     const { reveals, outcome, duelEnd } = match;
     const players = [0, 1] as const;
     if (phase === 'start') say(0, 'roundStart');

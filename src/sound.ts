@@ -138,7 +138,7 @@ const SOUNDS = {
   duelTie: () => { tune([392, 392, 330], 0.2, 0.18, 0.2, 'triangle'); note(294, 262, 0.6, 0.4, 0.2, 'triangle'); },
   clock: () => note(1000, 1000, 0, 0.04, 0.16)
 };
-type Sounds = typeof SOUNDS;
+export type Sounds = typeof SOUNDS;
 
 export function play<K extends keyof Sounds>(name: K, ...args: Parameters<Sounds[K]>): void {
   if (!context || context.state !== 'running' || level === 'off') return;
