@@ -58,6 +58,14 @@ export async function googleName(): Promise<string | null> {
   return user && !user.isAnonymous ? user.displayName ?? 'Player' : null;
 }
 
+/** Proves to the suggestions sheet who is signed in. Null without a Google login. */
+export async function googleToken(): Promise<string | null> {
+  const { auth } = await connect();
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  return user && !user.isAnonymous ? user.getIdToken() : null;
+}
+
 export async function signInWithGoogle(): Promise<string> {
   const { auth } = await connect();
   const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
