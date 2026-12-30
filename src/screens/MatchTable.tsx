@@ -7,6 +7,7 @@ import { CardFace } from '../components/CardFace';
 import { getCard } from '../data/cards';
 import { canChoose, canPlay, DICE, other, TIE_DAMAGE, type Action, type Match, type PlayerId } from '../rules/match';
 import type { Color, Speed } from '../savedMatch';
+import { useStats } from '../stats';
 import { addMoment, advance, newest, PACE, phasesOf, shownWizard, startPlayback, timeOf, type Moment, type Phase } from './playback';
 import { useArenaSounds } from './useArenaSounds';
 
@@ -65,6 +66,7 @@ export function MatchTable({ moment, names, color, speed, controls, isLocked = f
   }, [seq, isWaiting, onAuto !== undefined]);
 
   useMatchMusic();
+  useStats({ match: moment.match, names, seats: controls, isHost: onPlayAgain !== undefined });
   useArenaSounds(match, phase, controls, isHandHidden ? null : chooser);
 
   const seconds = useCountdown(TURN_SECONDS, chooser === null ? null : `${match.stage}-${chooser}`, () => {
