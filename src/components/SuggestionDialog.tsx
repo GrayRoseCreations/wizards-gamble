@@ -53,7 +53,7 @@ export function SuggestionDialog({ onClose }: { onClose: () => void }) {
       </label>
       <label className="stack">
         Your suggestion
-        <textarea rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={5} maxLength={1980} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <p className="muted" role="status">{note}</p>
       {sheet && !account && <button type="button" onClick={logIn}>Sign in with Google</button>}
